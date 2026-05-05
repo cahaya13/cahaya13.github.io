@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>LibSort Pro v5.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #1a1a24;
+    --bg4: #22222f;
+    --card: #16161f;
+    --accent: #6c63ff;
+    --accent2: #a78bfa;
+    --accent-glow: rgba(108,99,255,0.25);
+    --gold: #f5c542;
+    --green: #34d399;
+    --red: #f87171;
+    --orange: #fb923c;
+    --text1: #f0f0f8;
+    --text2: #8888aa;
+    --text3: #44445a;
+    --border: rgba(255,255,255,0.06);
+    --radius: 20px;
+    --radius-sm: 14px;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--text1);
+    height: 100%;
+    overflow: hidden;
+    user-select: none;
+}
+
+/* ── SPLASH ── */
+#splash {
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 999; transition: opacity .55s ease;
+}
+.splash-noise {
+    position: absolute; inset: 0; opacity: .03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.splash-orb {
+    position: absolute; width: 320px; height: 320px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(108,99,255,.22) 0%, transparent 70%);
+    top: 50%; left: 50%; transform: translate(-50%,-50%);
+}
+.splash-icon {
+    width: 96px; height: 96px; border-radius: 28px;
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+    border: 1px solid rgba(108,99,255,.4);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 24px; position: relative; z-index:1;
+    box-shadow: 0 0 40px rgba(108,99,255,.3);
+    animation: iconFloat 3s ease-in-out infinite;
+}
+@keyframes iconFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+.splash-bars-row {
+    display: flex; align-items: flex-end; gap: 5px; height: 36px;
+    margin-bottom: 24px; position: relative; z-index:1;
+}
+.splash-bar-item {
+    width: 8px; border-radius: 3px 3px 0 0;
+    background: var(--accent);
+    animation: barFloat 1.4s ease-in-out infinite;
+}
+@keyframes barFloat { 0%,100%{opacity:.3;transform:scaleY(.85)} 50%{opacity:1;transform:scaleY(1)} }
+.splash-appname {
+    font-size: 30px; font-weight: 800; letter-spacing: .5px;
+    color: var(--text1); position: relative; z-index:1; margin-bottom: 6px;
+}
+.splash-appname span { color: var(--accent2); }
+.splash-tagline {
+    font-size: 12px; color: var(--text2); letter-spacing: 2px;
+    text-transform: uppercase; margin-bottom: 36px; position: relative; z-index:1;
+}
+.splash-features {
+    display: flex; gap: 8px; margin-bottom: 40px;
+    position: relative; z-index:1; flex-wrap: wrap; justify-content: center; padding: 0 20px;
+}
+.splash-feat {
+    background: rgba(108,99,255,.12); border: 1px solid rgba(108,99,255,.25);
+    border-radius: 30px; padding: 7px 14px; font-size: 11px;
+    color: var(--accent2); font-weight: 500;
+}
+.splash-cta {
+    position: relative; z-index:1; background: var(--accent); color: white;
+    border: none; border-radius: 16px; padding: 16px 52px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    font-family: 'Sora', sans-serif; letter-spacing: .5px;
+    box-shadow: 0 8px 32px rgba(108,99,255,.45);
+    transition: transform .15s, box-shadow .15s;
+}
+.splash-cta:active { transform: scale(.97); box-shadow: 0 4px 16px rgba(108,99,255,.3); }
+.splash-credit { margin-top: 20px; font-size: 11px; color: var(--text3); position: relative; z-index:1; }
+
+/* ── APP SHELL ── */
+#app {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none;
+    transition: opacity .5s ease;
+}
+#app.visible { opacity:1; pointer-events:all; }
+
+.status-bar {
+    height: 44px; background: var(--bg);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; flex-shrink: 0;
+}
+.status-bar .time { font-size: 13px; font-weight: 700; color: var(--text1); }
+.status-icons { display:flex; gap:6px; align-items:center; font-size:13px; color:var(--text1); }
+
+.topbar {
+    height: 60px; background: var(--bg);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; flex-shrink: 0;
+    border-bottom: 1px solid var(--border);
+}
+.topbar-title { font-size: 18px; font-weight: 700; color: var(--text1); }
+.topbar-title span { color: var(--accent2); }
+.topbar-right { display:flex; gap:10px; }
+.icon-btn {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: var(--bg3); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 16px; transition: background .15s;
+}
+.icon-btn:active { background: var(--bg4); }
+
+.scroll-area {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    padding: 16px 16px 88px;
+    -webkit-overflow-scrolling: touch;
+}
+.scroll-area::-webkit-scrollbar { display: none; }
+
+/* ── SCREENS ── */
+.screen { display: none; }
+.screen.active { display: block; animation: screenIn .3s ease; }
+@keyframes screenIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+.greeting { margin-bottom: 20px; }
+.greeting h2 { font-size: 22px; font-weight: 700; color: var(--text1); }
+.greeting p { font-size: 13px; color: var(--text2); margin-top: 3px; }
+
+.stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.stat-tile {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 16px;
+}
+.stat-tile .lbl {
+    font-size: 10px; font-weight: 600; color: var(--text2);
+    text-transform: uppercase; letter-spacing:.8px; margin-bottom: 8px;
+}
+.stat-tile .val { font-size: 26px; font-weight: 800; color: var(--text1); line-height:1; }
+.stat-tile .val.green { color: var(--green); }
+.stat-tile .val.purple { color: var(--accent2); }
+
+.viz-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+}
+.viz-card .card-hd {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+}
+.card-hd-title { font-size: 14px; font-weight: 700; color: var(--text1); }
+.card-hd-badge {
+    font-size: 10px; font-weight: 600; color: var(--accent2);
+    background: rgba(108,99,255,.15); border-radius: 30px;
+    padding: 4px 10px; letter-spacing: .5px;
+}
+.visualizer {
+    height: 120px; background: var(--bg2); border-radius: 14px;
+    display: flex; align-items: flex-end; justify-content: center;
+    gap: 3px; padding: 12px 12px 0; overflow: hidden;
+}
+.bar {
+    flex: 1; border-radius: 4px 4px 0 0;
+    background: linear-gradient(to top, var(--accent), var(--accent2));
+    transition: height .18s ease; min-width: 3px;
+}
+.bar.active  { background: var(--gold) !important; }
+.bar.swap    { background: var(--red) !important; }
+.bar.finished{ background: var(--green) !important; }
+
+.sec-label {
+    font-size: 12px; font-weight: 700; color: var(--text2);
+    text-transform: uppercase; letter-spacing: 1px; margin: 20px 0 10px;
+}
+.list-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 10px;
+}
+.list-item {
+    display: flex; align-items: center;
+    padding: 14px 16px; gap: 14px;
+    border-bottom: 1px solid var(--border);
+}
+.list-item:last-child { border-bottom: none; }
+.item-avatar {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: rgba(108,99,255,.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+}
+.item-info { flex: 1; min-width: 0; }
+.item-title { font-size: 13px; font-weight: 600; color: var(--text1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.item-sub   { font-size: 11px; color: var(--text2); margin-top: 2px; }
+.item-id    { font-size: 12px; font-weight: 700; color: var(--accent2); }
+
+/* ── SORTIR SCREEN ── */
+.algo-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-bottom: 14px;
+}
+.field-label {
+    font-size: 11px; font-weight: 700; color: var(--text2);
+    text-transform: uppercase; letter-spacing:.8px; margin-bottom: 8px;
+}
+.field-input {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 12px; padding: 13px 16px; font-size: 14px;
+    color: var(--text1); font-family: 'Sora', sans-serif;
+    outline: none; transition: border .2s; -webkit-appearance: none;
+}
+.field-input:focus { border-color: var(--accent); }
+.field-input option { background: var(--bg3); }
+.mt14 { margin-top: 14px; }
+
+.speed-row { display:flex; align-items:center; gap:12px; }
+.speed-val { font-size: 13px; font-weight: 700; color: var(--accent2); min-width: 40px; text-align:right; }
+input[type=range] {
+    flex:1; -webkit-appearance:none; height:4px;
+    background: var(--bg4); border-radius:4px; outline:none;
+}
+input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none; width:18px; height:18px;
+    border-radius:50%; background:var(--accent);
+    box-shadow: 0 0 8px var(--accent-glow);
+}
+
+.btn-pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.app-btn {
+    padding: 13px; border:none; border-radius: 13px;
+    font-family:'Sora',sans-serif; font-size:13px; font-weight:700;
+    cursor:pointer; transition: transform .12s;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.app-btn:active { transform: scale(.97); }
+.btn-primary { background:var(--accent); color:#fff; box-shadow: 0 4px 16px rgba(108,99,255,.35); }
+.btn-secondary { background:var(--bg3); color:var(--text1); border:1px solid var(--border); }
+.btn-run {
+    width:100%; padding:16px;
+    background: linear-gradient(135deg, var(--accent), #7c3aed);
+    color:#fff; border:none; border-radius:16px;
+    font-family:'Sora',sans-serif; font-size:15px; font-weight:700;
+    cursor:pointer; letter-spacing:.3px;
+    box-shadow: 0 6px 24px rgba(108,99,255,.4);
+    transition: transform .12s; margin-top: 18px;
+}
+.btn-run:active { transform: scale(.98); }
+.btn-run:disabled { opacity:.45; cursor:not-allowed; }
+
+.terminal {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px;
+    font-family: 'Courier New', monospace; font-size: 11px;
+    color: var(--green); height: 130px; overflow-y: auto; margin-top: 14px;
+}
+.terminal::-webkit-scrollbar { display:none; }
+.terminal div { margin-bottom: 3px; padding-left: 8px; border-left: 2px solid var(--bg4); }
+
+/* ── ANALITIK ── */
+.algo-info-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+.algo-pill {
+    background: var(--bg3); border:1px solid var(--border);
+    border-radius:12px; padding:14px;
+}
+.algo-pill .ap-name  { font-size:12px; font-weight:700; color:var(--text1); margin-bottom:6px; }
+.algo-pill .ap-best  { font-size:11px; color:var(--green); margin-bottom:2px; }
+.algo-pill .ap-avg   { font-size:11px; color:var(--gold); margin-bottom:2px; }
+.algo-pill .ap-worst { font-size:11px; color:var(--red); }
+
+/* ── SETTINGS ── */
+.setting-row {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 16px 0; border-bottom:1px solid var(--border);
+}
+.setting-row:last-child { border-bottom:none; }
+.sr-title { font-size:14px; font-weight:600; color:var(--text1); }
+.sr-sub   { font-size:11px; color:var(--text2); margin-top:2px; }
+
+/* ── SEARCH ── */
+.search-wrap {
+    display:flex; align-items:center;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 16px; gap:10px; margin-bottom: 16px;
+}
+.search-wrap input {
+    flex:1; background:transparent; border:none; outline:none;
+    font-family:'Sora',sans-serif; font-size:13px; color:var(--text1);
+}
+.search-wrap input::placeholder { color: var(--text2); }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 72px;
+    background: rgba(10,10,15,.92);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-around;
+    padding: 0 8px 8px; z-index: 50;
+}
+.nav-tab {
+    flex:1; display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    gap:4px; padding:8px 0; cursor:pointer;
+    border-radius:12px; transition: background .15s;
+}
+.nav-tab:active { background: var(--bg3); }
+.nav-icon {
+    width: 26px; height: 26px; border-radius: 8px;
+    display: flex; align-items:center; justify-content:center;
+    font-size: 16px; transition: transform .2s;
+}
+.nav-tab.active .nav-icon {
+    background: var(--accent);
+    box-shadow: 0 4px 12px rgba(108,99,255,.4);
+    transform: scale(1.1);
+}
+.nav-lbl { font-size: 10px; font-weight: 600; color: var(--text3); transition: color .2s; }
+.nav-tab.active .nav-lbl { color: var(--accent2); }
+</style>
+</head>
+<body>
+
+<!-- ── SPLASH ── -->
+<div id="splash">
+    <div class="splash-noise"></div>
+    <div class="splash-orb"></div>
+    <div class="splash-icon">
+        <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+            <rect x="4"  y="28" width="7" height="12" rx="2" fill="#a78bfa"/>
+            <rect x="14" y="20" width="7" height="20" rx="2" fill="#818cf8"/>
+            <rect x="24" y="12" width="7" height="28" rx="2" fill="#c4b5fd"/>
+            <rect x="34" y="6"  width="7" height="34" rx="2" fill="#ddd6fe"/>
+        </svg>
+    </div>
+    <div class="splash-bars-row" id="splash-bars"></div>
+    <div class="splash-appname">LibSort <span>Pro</span></div>
+    <div class="splash-tagline">Sistem Arsip &amp; Algoritma</div>
+    <div class="splash-features">
+        <div class="splash-feat">6 Algoritma</div>
+        <div class="splash-feat">Visualisasi Live</div>
+        <div class="splash-feat">Ekspor CSV</div>
+    </div>
+    <button class="splash-cta" onclick="masukAplikasi()">Buka Aplikasi</button>
+    <div class="splash-credit">Adista · Matematika UNNES · v5.0</div>
+</div>
+
+<!-- ── APP ── -->
+<div id="app">
+    <div class="status-bar">
+        <span id="clock-time" class="time">00:00</span>
+        <div class="status-icons">
+            <span>▲▲▲</span>&nbsp;<span>WiFi</span>&nbsp;<span>🔋</span>
+        </div>
+    </div>
+    <div class="topbar">
+        <div class="topbar-title">LibSort <span>Pro</span></div>
+        <div class="topbar-right">
+            <div class="icon-btn" onclick="Inventaris.generateMassal(10)" title="Tambah 10 data">＋</div>
+            <div class="icon-btn" onclick="Laporan.eksporCSV()" title="Ekspor CSV">↓</div>
+        </div>
+    </div>
+
+    <div class="scroll-area">
+
+        <!-- BERANDA -->
+        <div id="screen-home" class="screen active">
+            <div class="greeting">
+                <h2>Halo, Adista 👋</h2>
+                <p id="greeting-sub">Semua sistem berjalan normal.</p>
+            </div>
+            <div class="stat-row">
+                <div class="stat-tile">
+                    <div class="lbl">Total Arsip</div>
+                    <div class="val purple" id="stat-total">0</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="lbl">Operasi</div>
+                    <div class="val" id="stat-operasi">0</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="lbl">Waktu Proses</div>
+                    <div class="val" id="stat-waktu">—</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="lbl">Integritas</div>
+                    <div class="val green">100%</div>
+                </div>
+            </div>
+            <div class="viz-card">
+                <div class="card-hd">
+                    <div class="card-hd-title">Distribusi Data</div>
+                    <div class="card-hd-badge" id="algo-badge">QUICK SORT</div>
+                </div>
+                <div class="visualizer" id="layar-visual"></div>
+            </div>
+            <div class="search-wrap">
+                <span style="font-size:16px;">🔍</span>
+                <input type="text" id="cari-input" placeholder="Cari judul atau ID arsip..." oninput="MesinSortir.filterData()">
+            </div>
+            <div class="sec-label">Koleksi Terbaru</div>
+            <div class="list-card" id="list-arsip"></div>
+        </div>
+
+        <!-- SORTIR -->
+        <div id="screen-algo" class="screen">
+            <div class="sec-label">Input Data</div>
+            <div class="algo-card">
+                <div class="field-label">Judul Buku / Arsip</div>
+                <input class="field-input" type="text" id="inp-judul" placeholder="Contoh: Analisis Real I">
+                <div class="field-label mt14">Kode ID Unik</div>
+                <input class="field-input mt14" type="number" id="inp-id" placeholder="Contoh: 1024" style="margin-top:8px;">
+                <div class="btn-pair mt14" style="margin-top:14px;">
+                    <button class="app-btn btn-primary" onclick="Inventaris.tambah()">＋ Tambah</button>
+                    <button class="app-btn btn-secondary" onclick="Inventaris.generateMassal(20)">Acak 20</button>
+                </div>
+            </div>
+            <div class="sec-label">Konfigurasi Algoritma</div>
+            <div class="algo-card">
+                <div class="field-label">Metode Sorting</div>
+                <select class="field-input" id="pilih-algo" onchange="updateAlgoBadge()">
+                    <option value="quick">Quick Sort — Pivot &amp; Partition</option>
+                    <option value="merge">Merge Sort — Divide &amp; Conquer</option>
+                    <option value="heap">Heap Sort — Binary Tree</option>
+                    <option value="shell">Shell Sort — Gap Jump</option>
+                    <option value="insertion">Insertion Sort — Shift</option>
+                    <option value="bubble">Bubble Sort — Linear Swap</option>
+                </select>
+                <div class="field-label mt14" style="margin-top:16px;">Kunci Urutan</div>
+                <div class="btn-pair" style="margin-top:8px;">
+                    <button class="app-btn btn-secondary" onclick="MesinSortir.ubahKunci('id')">🆔 by ID</button>
+                    <button class="app-btn btn-secondary" onclick="MesinSortir.ubahKunci('judul')">📝 by Judul</button>
+                </div>
+                <div class="field-label mt14" style="margin-top:16px;">Kecepatan Simulasi</div>
+                <div class="speed-row" style="margin-top:8px;">
+                    <input type="range" id="kecepatan" min="1" max="300" value="60" oninput="updateSpeed(this)">
+                    <div class="speed-val" id="speed-display">60ms</div>
+                </div>
+                <button class="btn-run" id="btn-proses" onclick="MesinSortir.jalankan()">
+                    ▶ &nbsp; Mulai Proses Sortir
+                </button>
+                <div class="terminal" id="log-sistem">
+                    <div>[SYS] LibSort Pro v5.0 aktif...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ANALITIK -->
+        <div id="screen-analitik" class="screen">
+            <div class="sec-label">Big-O Kompleksitas</div>
+            <div class="algo-info-grid">
+                <div class="algo-pill"><div class="ap-name">Quick Sort</div><div class="ap-best">Best: O(n log n)</div><div class="ap-avg">Avg: O(n log n)</div><div class="ap-worst">Worst: O(n²)</div></div>
+                <div class="algo-pill"><div class="ap-name">Merge Sort</div><div class="ap-best">Best: O(n log n)</div><div class="ap-avg">Avg: O(n log n)</div><div class="ap-worst">Worst: O(n log n)</div></div>
+                <div class="algo-pill"><div class="ap-name">Heap Sort</div><div class="ap-best">Best: O(n log n)</div><div class="ap-avg">Avg: O(n log n)</div><div class="ap-worst">Worst: O(n log n)</div></div>
+                <div class="algo-pill"><div class="ap-name">Shell Sort</div><div class="ap-best">Best: O(n log n)</div><div class="ap-avg">Avg: O(n log² n)</div><div class="ap-worst">Worst: O(n²)</div></div>
+                <div class="algo-pill"><div class="ap-name">Insertion Sort</div><div class="ap-best">Best: O(n)</div><div class="ap-avg">Avg: O(n²)</div><div class="ap-worst">Worst: O(n²)</div></div>
+                <div class="algo-pill"><div class="ap-name">Bubble Sort</div><div class="ap-best">Best: O(n)</div><div class="ap-avg">Avg: O(n²)</div><div class="ap-worst">Worst: O(n²)</div></div>
+            </div>
+            <div class="sec-label" style="margin-top:24px;">Hasil Run Terakhir</div>
+            <div class="algo-card" id="last-run-card">
+                <div style="color:var(--text2);font-size:13px;">Belum ada data. Jalankan sortir dulu.</div>
+            </div>
+        </div>
+
+        <!-- PENGATURAN -->
+        <div id="screen-settings" class="screen">
+            <div class="sec-label">Penyimpanan</div>
+            <div class="algo-card">
+                <div class="setting-row">
+                    <div><div class="sr-title">Simpan ke Browser</div><div class="sr-sub">Simpan koleksi secara permanen</div></div>
+                    <button class="app-btn btn-primary" style="padding:8px 18px;font-size:12px;" onclick="Storage.save()">Simpan</button>
+                </div>
+                <div class="setting-row">
+                    <div><div class="sr-title">Hapus Semua Data</div><div class="sr-sub">Reset seluruh database lokal</div></div>
+                    <button class="app-btn" style="padding:8px 18px;font-size:12px;background:#7f1d1d;color:#fca5a5;border-radius:10px;border:none;font-family:'Sora',sans-serif;font-weight:700;cursor:pointer;" onclick="Storage.clear()">Hapus</button>
+                </div>
+                <div class="setting-row" style="border:none;">
+                    <div><div class="sr-title">Unduh CSV</div><div class="sr-sub">Ekspor laporan koleksi</div></div>
+                    <button class="app-btn btn-secondary" style="padding:8px 18px;font-size:12px;" onclick="Laporan.eksporCSV()">Ekspor</button>
+                </div>
+            </div>
+            <div class="sec-label">Tentang Aplikasi</div>
+            <div class="algo-card">
+                <div class="setting-row"><div class="sr-title">Versi</div><div style="font-size:13px;color:var(--text2);">5.0.0</div></div>
+                <div class="setting-row"><div class="sr-title">Developer</div><div style="font-size:13px;color:var(--text2);">Adista</div></div>
+                <div class="setting-row" style="border:none;"><div class="sr-title">Institusi</div><div style="font-size:13px;color:var(--text2);">Matematika UNNES</div></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+        <div class="nav-tab active" id="tab-home" onclick="gotoTab('home')">
+            <div class="nav-icon">🏠</div>
+            <div class="nav-lbl">Beranda</div>
+        </div>
+        <div class="nav-tab" id="tab-algo" onclick="gotoTab('algo')">
+            <div class="nav-icon">⚡</div>
+            <div class="nav-lbl">Sortir</div>
+        </div>
+        <div class="nav-tab" id="tab-analitik" onclick="gotoTab('analitik')">
+            <div class="nav-icon">📊</div>
+            <div class="nav-lbl">Analitik</div>
+        </div>
+        <div class="nav-tab" id="tab-settings" onclick="gotoTab('settings')">
+            <div class="nav-icon">⚙️</div>
+            <div class="nav-lbl">Pengaturan</div>
+        </div>
+    </div>
+</div>
+
+<script>
+"use strict";
+
+/* SPLASH */
+(function(){
+    const c=document.getElementById('splash-bars');
+    const h=[52,80,35,100,60,78,42,88,55,70,45,90];
+    const cl=['#6c63ff','#6c63ff','#6c63ff','#a78bfa','#6c63ff','#6c63ff','#6c63ff','#a78bfa','#f5c542','#6c63ff','#6c63ff','#a78bfa'];
+    h.forEach((v,i)=>{
+        const b=document.createElement('div');
+        b.className='splash-bar-item';
+        b.style.cssText=`height:${v}%;background:${cl[i]};animation-delay:${(i*.1).toFixed(1)}s`;
+        c.appendChild(b);
+    });
+})();
+
+function masukAplikasi(){
+    const s=document.getElementById('splash'),a=document.getElementById('app');
+    s.style.opacity='0'; s.style.pointerEvents='none';
+    setTimeout(()=>{ s.style.display='none'; a.classList.add('visible'); },580);
+}
+
+/* CLOCK */
+function updateClock(){
+    const n=new Date();
+    document.getElementById('clock-time').textContent=
+        n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0');
+}
+updateClock(); setInterval(updateClock,10000);
+
+/* NAV */
+function gotoTab(name){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+    document.getElementById('screen-'+name).classList.add('active');
+    document.getElementById('tab-'+name).classList.add('active');
+    document.querySelector('.scroll-area').scrollTop=0;
+}
+
+/* HELPERS */
+function updateSpeed(el){ document.getElementById('speed-display').textContent=el.value+'ms'; }
+function updateAlgoBadge(){
+    const map={quick:'QUICK SORT',merge:'MERGE SORT',heap:'HEAP SORT',
+               shell:'SHELL SORT',insertion:'INSERTION',bubble:'BUBBLE SORT'};
+    const b=document.getElementById('algo-badge');
+    if(b) b.textContent=map[document.getElementById('pilih-algo').value]||'';
+}
+
+/* STATE */
+const DataUtama={
+    koleksi:[],sedangProses:false,kunciUrut:'id',ops:0,mulai:0,
+    kategori:["Matematika","Fisika","Komputer","Statistik","Aljabar","Logika"],
+    ikons:["📘","📙","📗","📕","📒","📓"]
+};
+
+/* INVENTARIS */
+const Inventaris={
+    tambah(){
+        const judul=document.getElementById('inp-judul').value.trim();
+        const id=parseInt(document.getElementById('inp-id').value);
+        if(!judul||!id){alert("Judul dan ID harus diisi!");return;}
+        const ki=Math.floor(Math.random()*DataUtama.kategori.length);
+        DataUtama.koleksi.push({id,judul,kategori:DataUtama.kategori[ki],ikon:DataUtama.ikons[ki],waktu:new Date().toLocaleTimeString()});
+        this.perbaruiUI();
+        document.getElementById('inp-judul').value='';
+        document.getElementById('inp-id').value='';
+        Terminal.pesan(`Ditambahkan: ${judul} [ID:${id}]`);
+    },
+    generateMassal(n){
+        const aw=["Jurnal","Buku","Arsip","Modul","Skripsi","Tesis","Makalah","Diktat"];
+        const tp=["Kalkulus","Aljabar Linear","Statistik","Fisika Dasar","Pemrograman","Analisis Real","Kombinatorika","Teori Graf","Logika","Geometri"];
+        for(let i=0;i<n;i++){
+            const ki=Math.floor(Math.random()*DataUtama.kategori.length);
+            DataUtama.koleksi.push({
+                id:Math.floor(Math.random()*8900)+100,
+                judul:aw[Math.floor(Math.random()*aw.length)]+' '+tp[Math.floor(Math.random()*tp.length)],
+                kategori:DataUtama.kategori[ki],ikon:DataUtama.ikons[ki],
+                waktu:new Date().toLocaleTimeString()
+            });
+        }
+        this.perbaruiUI();
+        Terminal.pesan(`${n} data digenerate.`);
+    },
+    perbaruiUI(dataFilter=null){
+        const list=dataFilter||DataUtama.koleksi;
+        const visual=document.getElementById('layar-visual');
+        const listEl=document.getElementById('list-arsip');
+        if(list.length>0){
+            const max=Math.max(...list.map(x=>x.id));
+            visual.innerHTML=list.map(item=>`<div class="bar" style="height:${Math.max(5,(item.id/max)*100)}%"></div>`).join('');
+        } else { visual.innerHTML=''; }
+        const show=list.slice(-15).reverse();
+        listEl.innerHTML=show.length===0
+            ?'<div style="padding:20px;text-align:center;color:var(--text2);font-size:13px;">Belum ada data</div>'
+            :show.map(item=>`<div class="list-item"><div class="item-avatar">${item.ikon||'📄'}</div><div class="item-info"><div class="item-title">${item.judul}</div><div class="item-sub">${item.kategori} · ${item.waktu}</div></div><div class="item-id">#${item.id}</div></div>`).join('');
+        document.getElementById('stat-total').textContent=list.length;
+        const sub=document.getElementById('greeting-sub');
+        if(sub) sub.textContent=`${list.length} arsip tersimpan. Siap diurutkan.`;
+    }
+};
+
+/* SORTIR */
+const MesinSortir={
+    ubahKunci(key){ DataUtama.kunciUrut=key; Terminal.pesan(`Kunci urut: ${key.toUpperCase()}`); },
+    filterData(){
+        const kw=document.getElementById('cari-input').value.toLowerCase();
+        Inventaris.perbaruiUI(DataUtama.koleksi.filter(x=>x.judul.toLowerCase().includes(kw)||x.id.toString().includes(kw)));
+    },
+    async jalankan(){
+        if(DataUtama.sedangProses||DataUtama.koleksi.length<2) return;
+        DataUtama.sedangProses=true; DataUtama.ops=0; DataUtama.mulai=performance.now();
+        const btn=document.getElementById('btn-proses'),algo=document.getElementById('pilih-algo').value;
+        btn.disabled=true; btn.textContent='⏳  Sedang Mengolah...';
+        Terminal.pesan(`Mulai: ${algo.toUpperCase()}`);
+        const jeda=()=>new Promise(r=>setTimeout(r,+document.getElementById('kecepatan').value));
+        try{
+            switch(algo){
+                case 'bubble':    await this.A.bubble(jeda);break;
+                case 'insertion': await this.A.insertion(jeda);break;
+                case 'quick':     await this.A.quickSort(0,DataUtama.koleksi.length-1,jeda);break;
+                case 'merge':     await this.A.mergeSort(0,DataUtama.koleksi.length-1,jeda);break;
+                case 'shell':     await this.A.shell(jeda);break;
+                case 'heap':      await this.A.heapSort(jeda);break;
+            }
+        }catch(e){console.error(e);}
+        const dur=Math.round(performance.now()-DataUtama.mulai);
+        document.getElementById('stat-waktu').textContent=dur+'ms';
+        document.getElementById('stat-operasi').textContent=DataUtama.ops;
+        btn.disabled=false; btn.textContent='▶  Mulai Proses Sortir';
+        DataUtama.sedangProses=false; Inventaris.perbaruiUI();
+        Terminal.pesan(`Selesai — ${DataUtama.ops} operasi dalam ${dur}ms`);
+        document.getElementById('last-run-card').innerHTML=`
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div><div class="field-label" style="margin-bottom:4px;">Algoritma</div><div style="font-size:15px;font-weight:700;color:var(--accent2)">${algo.toUpperCase()}</div></div>
+                <div><div class="field-label" style="margin-bottom:4px;">Durasi</div><div style="font-size:15px;font-weight:700;color:var(--gold)">${dur}ms</div></div>
+                <div><div class="field-label" style="margin-bottom:4px;">Operasi</div><div style="font-size:15px;font-weight:700;color:var(--green)">${DataUtama.ops}</div></div>
+                <div><div class="field-label" style="margin-bottom:4px;">Data</div><div style="font-size:15px;font-weight:700;color:var(--text1)">${DataUtama.koleksi.length} item</div></div>
+            </div>`;
+    },
+    A:{
+        async bubble(jeda){
+            const n=DataUtama.koleksi.length;
+            for(let i=0;i<n;i++) for(let j=0;j<n-i-1;j++){
+                DataUtama.ops++;
+                if(DataUtama.koleksi[j][DataUtama.kunciUrut]>DataUtama.koleksi[j+1][DataUtama.kunciUrut]){
+                    [DataUtama.koleksi[j],DataUtama.koleksi[j+1]]=[DataUtama.koleksi[j+1],DataUtama.koleksi[j]];
+                    Inventaris.perbaruiUI();await jeda();
+                }
+            }
+        },
+        async quickSort(lo,hi,jeda){
+            if(lo<hi){const p=await this.partition(lo,hi,jeda);await this.quickSort(lo,p-1,jeda);await this.quickSort(p+1,hi,jeda);}
+        },
+        async partition(lo,hi,jeda){
+            const piv=DataUtama.koleksi[hi][DataUtama.kunciUrut];let i=lo-1;
+            for(let j=lo;j<hi;j++){DataUtama.ops++;
+                if(DataUtama.koleksi[j][DataUtama.kunciUrut]<piv){
+                    i++;[DataUtama.koleksi[i],DataUtama.koleksi[j]]=[DataUtama.koleksi[j],DataUtama.koleksi[i]];
+                    Inventaris.perbaruiUI();await jeda();}}
+            [DataUtama.koleksi[i+1],DataUtama.koleksi[hi]]=[DataUtama.koleksi[hi],DataUtama.koleksi[i+1]];
+            Inventaris.perbaruiUI();return i+1;
+        },
+        async heapSort(jeda){
+            const n=DataUtama.koleksi.length;
+            for(let i=Math.floor(n/2)-1;i>=0;i--) await this.heapify(n,i,jeda);
+            for(let i=n-1;i>0;i--){[DataUtama.koleksi[0],DataUtama.koleksi[i]]=[DataUtama.koleksi[i],DataUtama.koleksi[0]];
+                Inventaris.perbaruiUI();await jeda();await this.heapify(i,0,jeda);}
+        },
+        async heapify(n,i,jeda){
+            let max=i,l=2*i+1,r=2*i+2;
+            if(l<n&&DataUtama.koleksi[l][DataUtama.kunciUrut]>DataUtama.koleksi[max][DataUtama.kunciUrut]) max=l;
+            if(r<n&&DataUtama.koleksi[r][DataUtama.kunciUrut]>DataUtama.koleksi[max][DataUtama.kunciUrut]) max=r;
+            if(max!==i){DataUtama.ops++;[DataUtama.koleksi[i],DataUtama.koleksi[max]]=[DataUtama.koleksi[max],DataUtama.koleksi[i]];
+                Inventaris.perbaruiUI();await jeda();await this.heapify(n,max,jeda);}
+        },
+        async insertion(jeda){
+            const n=DataUtama.koleksi.length;
+            for(let i=1;i<n;i++){let key=DataUtama.koleksi[i],j=i-1;
+                while(j>=0&&DataUtama.koleksi[j][DataUtama.kunciUrut]>key[DataUtama.kunciUrut]){
+                    DataUtama.ops++;DataUtama.koleksi[j+1]=DataUtama.koleksi[j];j--;
+                    Inventaris.perbaruiUI();await jeda();}
+                DataUtama.koleksi[j+1]=key;Inventaris.perbaruiUI();}
+        },
+        async mergeSort(l,r,jeda){
+            if(l<r){const m=Math.floor((l+r)/2);
+                await this.mergeSort(l,m,jeda);await this.mergeSort(m+1,r,jeda);await this.merge(l,m,r,jeda);}
+        },
+        async merge(l,m,r,jeda){
+            const L=DataUtama.koleksi.slice(l,m+1),R=DataUtama.koleksi.slice(m+1,r+1);
+            let i=0,j=0,k=l;
+            while(i<L.length&&j<R.length){DataUtama.ops++;
+                DataUtama.koleksi[k++]=(L[i][DataUtama.kunciUrut]<=R[j][DataUtama.kunciUrut])?L[i++]:R[j++];
+                Inventaris.perbaruiUI();await jeda();}
+            while(i<L.length){DataUtama.koleksi[k++]=L[i++];Inventaris.perbaruiUI();await jeda();}
+            while(j<R.length){DataUtama.koleksi[k++]=R[j++];Inventaris.perbaruiUI();await jeda();}
+        },
+        async shell(jeda){
+            const n=DataUtama.koleksi.length;
+            for(let gap=Math.floor(n/2);gap>0;gap=Math.floor(gap/2)){
+                for(let i=gap;i<n;i++){let temp=DataUtama.koleksi[i],j;
+                    for(j=i;j>=gap&&DataUtama.koleksi[j-gap][DataUtama.kunciUrut]>temp[DataUtama.kunciUrut];j-=gap){
+                        DataUtama.ops++;DataUtama.koleksi[j]=DataUtama.koleksi[j-gap];
+                        Inventaris.perbaruiUI();await jeda();}
+                    DataUtama.koleksi[j]=temp;Inventaris.perbaruiUI();}}
+        }
+    }
+};
+
+/* STORAGE */
+const Storage={
+    save(){localStorage.setItem('libsort_v5',JSON.stringify(DataUtama.koleksi));Terminal.pesan("Disimpan.");alert("Data berhasil disimpan!");},
+    load(){const d=localStorage.getItem('libsort_v5');if(d){DataUtama.koleksi=JSON.parse(d);Inventaris.perbaruiUI();Terminal.pesan("Data dipulihkan.");}},
+    clear(){if(confirm("Hapus seluruh data?")){localStorage.removeItem('libsort_v5');DataUtama.koleksi=[];Inventaris.perbaruiUI();Terminal.pesan("Database dikosongkan.");}}
+};
+
+/* LAPORAN */
+const Laporan={
+    eksporCSV(){
+        if(!DataUtama.koleksi.length) return;
+        let csv="ID,Judul,Kategori,Waktu\n";
+        DataUtama.koleksi.forEach(d=>{csv+=`${d.id},"${d.judul.replace(/"/g,'')}",${d.kategori},${d.waktu}\n`;});
+        const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:`LibSort_${Date.now()}.csv`});
+        a.click(); Terminal.pesan("CSV diunduh.");
+    }
+};
+
+/* TERMINAL */
+const Terminal={
+    pesan(t){
+        const el=document.getElementById('log-sistem'); if(!el) return;
+        const jam=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+        el.innerHTML+=`<div>[${jam}] ${t}</div>`; el.scrollTop=el.scrollHeight;
+    }
+};
+
+/* INIT */
+window.onload=()=>{
+    Storage.load();
+    if(DataUtama.koleksi.length===0) Inventaris.generateMassal(12);
+    Terminal.pesan("Kernel v5.0 aktif. Selamat datang, Adista!");
+};
+</script>
+</body>
+</html>
